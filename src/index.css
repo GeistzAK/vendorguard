@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* 1. Define your custom VendorGuard theme here instead of the JS file */
+@theme {
+  --color-neon: #c8f136;
+  --color-neon-hover: #b2d929;
+  --color-dark-bg: #0a0a0a;
+  --color-panel: #141414;
+  --color-panel-border: #27272a;
+}
+
+/* 2. Apply your global background */
+@layer base {
+  body {
+    @apply bg-dark-bg text-gray-100 font-sans antialiased;
+  }
+}
