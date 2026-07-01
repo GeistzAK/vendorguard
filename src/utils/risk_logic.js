@@ -36,13 +36,11 @@ function getLevenshteinDistance(a, b) {
 // ==========================================
 
 function startProcessInvoice(invoiceArray) {
-    const today = new Date().toISOString().split('T')[0]; 
-
     return invoiceArray.map(invoice => {
         let score = 0;
         let labels = [];
         const invoiceValidation = new Date(invoice.invoice_date) < new Date(invoice.ssm_incorporated);
-        const vendorAge = getDaysDifference(today, invoice.ssm_incorporated);
+        const vendorAge = getDaysDifference(invoice.invoice_date, invoice.ssm_incorporated);
 
         // 1. Shell company detection (+50 pts)
         if (invoiceValidation || vendorAge < 90 || invoice.employee_match) { 

@@ -2,10 +2,29 @@ import React, { useState, useEffect } from 'react';
 import { X, ArrowUp, Check, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { processAllInvoices } from '../utils/risk_logic';
+import { generateCaseFileExplanation } from '../utils/llm_api';
 import Logo from './Logo';
 
 const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
   const navigate = useNavigate();
+  const [aiExplanation, setAiExplanation] = useState('');
+  const [loadingAi, setLoadingAi] = useState(false);
+
+  useEffect(() => {
+    if (invoice) {
+      setLoadingAi(true);
+      generateCaseFileExplanation(invoice)
+        .then((res) => {
+          setAiExplanation(res);
+          setLoadingAi(false);
+        })
+        .catch((err) => {
+          console.error(err);
+          setAiExplanation("Failed to generate AI analysis.");
+          setLoadingAi(false);
+        });
+    }
+  }, [invoice]);
 
   if (!invoice) return null;
 
@@ -206,16 +225,24 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
             {/* AI Analysis Box */}
             <div className="border border-panel-border rounded-lg p-6 bg-dark-bg/50 flex-1">
               <div className="flex items-center space-x-4 mb-6">
-                <span className="bg-neon text-black font-bold px-3 py-1 rounded text-xs">
-                  Automated Rule Analysis
+                <span className="bg-neon text-black font-bold px-3 py-1 rounded text-xs uppercase tracking-wider">
+                  Claude-AI Analysis
                 </span>
                 <div className="h-px bg-panel-border flex-1"></div>
               </div>
               
               <div className="text-text-dim leading-relaxed mb-8">
-                <div className="space-y-4 text-white">
-                    {explanation}
-                </div>
+                {loadingAi ? (
+                  <div className="space-y-3 animate-pulse">
+                    <div className="h-3 bg-panel-border rounded w-3/4"></div>
+                    <div className="h-3 bg-panel-border rounded w-5/6"></div>
+                    <div className="h-3 bg-panel-border rounded w-2/3"></div>
+                  </div>
+                ) : (
+                  <div className="space-y-4 text-white whitespace-pre-line leading-relaxed">
+                    {aiExplanation || explanation}
+                  </div>
+                )}
               </div>
 
               <h4 className="text-text-dim mb-4">Risk signals</h4>

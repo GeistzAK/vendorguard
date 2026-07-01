@@ -74,6 +74,11 @@ const TriageTable = ({ invoices = [], setInvoices }) => {
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
+      if (!file.name.endsWith('.json')) {
+        alert('Error: VendorGuard prototype currently only supports ingestion of structured .json invoice files.');
+        e.target.value = null; // Reset input
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (event) => {
         try {
@@ -125,7 +130,7 @@ const TriageTable = ({ invoices = [], setInvoices }) => {
               type="file" 
               ref={fileInputRef} 
               className="hidden" 
-              accept=".json,.csv,.pdf"
+              accept=".json"
               onChange={handleFileUpload}
             />
             <button 
