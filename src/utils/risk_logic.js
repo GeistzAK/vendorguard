@@ -1,7 +1,6 @@
 // 1. Cleaned up the import (Vite handles JSON natively)
 import vendors from '../data/vendors.json';
 
-const invoiceVendors = vendors.invoices;
 const invoiceHistory = vendors.vendor_risk_history;
 
 // ==========================================
@@ -41,15 +40,17 @@ function startProcessInvoice(invoiceArray) {
 
     return invoiceArray.map(invoice => {
         let score = 0;
+        let labels = [];
         const invoiceValidation = new Date(invoice.invoice_date) < new Date(invoice.ssm_incorporated);
         const vendorAge = getDaysDifference(today, invoice.ssm_incorporated);
 
-        // 1. Shell company detection
+        // 1. Shell company detection (+50 pts)
         if (invoiceValidation || vendorAge < 90 || invoice.employee_match) { 
-            score = score + 60; 
+            score += 50; 
+            labels.push('shell_company');
         }
 
-        // 2. Invoice splitting detection
+        // 2. Invoice splitting / Rapid repetitive invoicing (+40 pts)
         const vendorInvoices = invoiceArray.filter(historical => 
             historical.vendor_name === invoice.vendor_name &&
             historical.amount_rm >= vendors.approval_threshold/3 && 
@@ -76,11 +77,12 @@ function startProcessInvoice(invoiceArray) {
                 }
             }
         }
-        if (isPartOfSplit) {
-            score = score + 40; 
+        if (isPartOfSplit || invoice.prior_invoices_last_14_days >= 2) {
+            score += 40; 
+            if (!labels.includes('invoice_splitting')) labels.push('invoice_splitting');
         }
 
-        // 3. Fuzzy duplicate detection
+        // 3. Fuzzy duplicate detection (+30 pts)
         const isFuzzyDuplicate = invoiceArray.some(other => {
             if (other.invoice_id === invoice.invoice_id) return false;
 
@@ -88,21 +90,40 @@ function startProcessInvoice(invoiceArray) {
             const maxLength = Math.max(invoice.vendor_name.length, other.vendor_name.length);
             const isNameSimilar = (1 - (nameDistance / maxLength)) >= 0.85;
 
-            const lowerBound = invoice.amount_rm * 0.98;
-            const upperBound = invoice.amount_rm * 1.02;
-            const isAmountSimilar = other.amount_rm >= lowerBound && other.amount_rm <= upperBound;
+            // Updated fuzzy constraints: amount within RM 500, date within 30 days
+            const amountDiff = Math.abs(invoice.amount_rm - other.amount_rm);
+            const isAmountSimilar = amountDiff <= 500;
 
             const daysBetween = getDaysDifference(invoice.invoice_date, other.invoice_date);
-            const isDateNear = daysBetween <= 7;
+            const isDateNear = daysBetween <= 30;
 
             return isNameSimilar && isAmountSimilar && isDateNear;
         });
 
         if (isFuzzyDuplicate) {
-            score = score + 30;
+            score += 30;
+            labels.push('fuzzy_duplicate');
+        }
+
+        // 4. Weekend Submission (+20 pts)
+        const invDateObj = new Date(invoice.invoice_date);
+        const dayOfWeek = invDateObj.getDay();
+        if (dayOfWeek === 0 || dayOfWeek === 6) {
+            score += 20;
+            labels.push('weekend_submission');
+        }
+
+        // 5. Threshold Hugging (+30 pts)
+        if (invoice.amount_rm >= vendors.approval_threshold * 0.9 && invoice.amount_rm <= vendors.approval_threshold) {
+            score += 30;
+            labels.push('threshold_hugging');
         }
         
-        return {...invoice, risk_score: score};
+        // Ensure status field exists
+        const currentStatus = invoice.status || 'New';
+        const finalLabel = labels.length > 0 ? labels.join(', ') : 'none';
+
+        return {...invoice, risk_score: score, fraud_label: finalLabel, status: currentStatus};
     });
 }
 
@@ -121,13 +142,20 @@ function getCategorizeRisk(invoiceArray, addHistory) {
             avgHistoricalScore = sum / history.length;
         }
         
-        const blendedScore = Math.min(100, invoice.risk_score + (avgHistoricalScore * 0.48)); 
+        // Cap the total score at 100
+        const rawScore = invoice.risk_score + (avgHistoricalScore * 0.48);
+        const blendedScore = Math.min(100, Math.round(rawScore));
         
         if (blendedScore >= 75) {
             riskCategory = 'Red';
         } else if (blendedScore >= 40) {
             riskCategory = 'Amber';
         } else {
+            riskCategory = 'Green';
+        }
+
+        // If marked as reviewed, override category to Green visually
+        if (invoice.status === 'Reviewed') {
             riskCategory = 'Green';
         }
         
@@ -140,9 +168,10 @@ function getCategorizeRisk(invoiceArray, addHistory) {
 // THE SINGLE EXPORT FOR YOUR REACT APP
 // ==========================================
 
-export function processAllInvoices(addHistory) {
+export function processAllInvoices(customInvoices, addHistory = true) {
+    const dataToProcess = customInvoices || vendors.invoices;
     // 1. Run the raw data through the scoring engine
-    const scoredInvoices = startProcessInvoice(invoiceVendors);
+    const scoredInvoices = startProcessInvoice(dataToProcess);
     
     // 2. Pass the scored data through the categorization engine
     const finalizedInvoices = getCategorizeRisk(scoredInvoices, addHistory);
