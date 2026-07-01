@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { Download, Upload, Loader2, Search } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -6,18 +6,48 @@ import { Link } from 'react-router-dom';
 import CaseFileModal from './CaseFileModal';
 import { processAllInvoices } from '../utils/risk_logic';
 
-const TriageTable = ({ invoices = [], setInvoices }) => {
+const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
+  const [activeFilter, setActiveFilter] = useState('All');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const tableRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  // 1. Sort invoices so the highest risk score is always at the top, and filter by search
-  const filteredInvoices = invoices.filter(inv => 
-    inv.vendor_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    inv.invoice_id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Dynamic counts for tabs
+  const counts = useMemo(() => {
+    let high = 0;
+    let warning = 0;
+    let escalated = 0;
+    let reviewed = 0;
+
+    invoices.forEach(inv => {
+      if (inv.risk_category === 'Red') high++;
+      if (inv.risk_category === 'Amber') warning++;
+      if (inv.status === 'Escalated') escalated++;
+      if (inv.status === 'Reviewed') reviewed++;
+    });
+
+    return { all: invoices.length, high, warning, escalated, reviewed };
+  }, [invoices]);
+
+  // 1. Sort invoices so the highest risk score is always at the top, and filter by search & tab
+  const filteredInvoices = invoices.filter(inv => {
+    const matchesSearch = 
+      inv.vendor_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      inv.invoice_id.toLowerCase().includes(searchTerm.toLowerCase());
+      
+    if (!matchesSearch) return false;
+
+    switch (activeFilter) {
+      case 'High': return inv.risk_category === 'Red';
+      case 'Warning': return inv.risk_category === 'Amber';
+      case 'Escalated': return inv.status === 'Escalated';
+      case 'Reviewed': return inv.status === 'Reviewed';
+      case 'All':
+      default: return true;
+    }
+  });
   const sortedInvoices = [...filteredInvoices].sort((a, b) => b.risk_score - a.risk_score);
 
   // Helper to format currency
@@ -152,8 +182,51 @@ const TriageTable = ({ invoices = [], setInvoices }) => {
           </div>
         </div>
 
+        {/* Triage Filter Tabs */}
+        <div className="flex border-b border-panel-border overflow-x-auto bg-dark-bg/25 text-[10px] font-bold uppercase tracking-wider">
+          <button 
+            onClick={() => setActiveFilter('All')}
+            className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'All' ? 'border-neon text-white bg-neon/5' : 'border-transparent text-text-dim hover:text-white'}`}
+          >
+            <span>All Queue</span>
+            <span className="px-1.5 py-0.5 rounded bg-panel-border text-[9px] text-text-dim">{counts.all}</span>
+          </button>
+          
+          <button 
+            onClick={() => setActiveFilter('High')}
+            className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'High' ? 'border-danger text-danger bg-danger/5' : 'border-transparent text-text-dim hover:text-danger'}`}
+          >
+            <span>Red Alerts</span>
+            <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'High' ? 'bg-danger/20 text-danger' : 'bg-panel-border text-text-dim'}`}>{counts.high}</span>
+          </button>
+          
+          <button 
+            onClick={() => setActiveFilter('Warning')}
+            className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'Warning' ? 'border-amber-500 text-amber-500 bg-amber-500/5' : 'border-transparent text-text-dim hover:text-amber-500'}`}
+          >
+            <span>Amber Warnings</span>
+            <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'Warning' ? 'bg-amber-500/20 text-amber-500' : 'bg-panel-border text-text-dim'}`}>{counts.warning}</span>
+          </button>
+
+          <button 
+            onClick={() => setActiveFilter('Escalated')}
+            className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'Escalated' ? 'border-purple-500 text-purple-400 bg-purple-500/5' : 'border-transparent text-text-dim hover:text-purple-400'}`}
+          >
+            <span>Escalated</span>
+            <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'Escalated' ? 'bg-purple-500/20 text-purple-400' : 'bg-panel-border text-text-dim'}`}>{counts.escalated}</span>
+          </button>
+
+          <button 
+            onClick={() => setActiveFilter('Reviewed')}
+            className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'Reviewed' ? 'border-neon text-neon bg-neon/5' : 'border-transparent text-text-dim hover:text-neon'}`}
+          >
+            <span>Reviewed</span>
+            <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'Reviewed' ? 'bg-neon/20 text-neon' : 'bg-panel-border text-text-dim'}`}>{counts.reviewed}</span>
+          </button>
+        </div>
+
         {/* Search Bar */}
-        <div className="px-6 py-4 border-b border-panel-border bg-dark-bg/50 flex items-center space-x-3">
+        <div className="px-6 py-4 border-b border-panel-border bg-dark-bg/40 flex items-center space-x-3">
           <Search className="w-5 h-5 text-text-dim" />
           <input 
             type="text" 
@@ -175,8 +248,10 @@ const TriageTable = ({ invoices = [], setInvoices }) => {
                 <th className="px-6 py-4 font-normal">Date</th>
                 <th className="px-6 py-4 font-normal">Vendor</th>
                 <th className="px-6 py-4 font-normal">Amount (RM)</th>
-                <th className="px-6 py-4 font-normal">Fraud Signal</th>
-                <th className="px-6 py-4 font-normal text-right">Risk Score</th>
+                {currentUser?.role !== 'Clerk' && <th className="px-6 py-4 font-normal">Fraud Signal</th>}
+                <th className="px-6 py-4 font-normal text-right">
+                  {currentUser?.role === 'Clerk' ? 'Status' : 'Risk Score'}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-panel-border/50">
@@ -184,9 +259,18 @@ const TriageTable = ({ invoices = [], setInvoices }) => {
                 <tr 
                   key={inv.invoice_id} 
                   onClick={() => setSelectedInvoice(inv)}
-                  className={`cursor-pointer transition-colors ${getRowStyle(inv.risk_category)} group`}
+                  className={`cursor-pointer transition-colors ${currentUser?.role === 'Clerk' ? 'bg-panel hover:bg-panel-border border-l-4 border-transparent' : getRowStyle(inv.risk_category)} group`}
                 >
-                  <td className="px-6 py-4 font-medium text-white">{inv.invoice_id}</td>
+                  <td className="px-6 py-4 font-medium text-white">
+                    <div className="flex items-center space-x-2">
+                      <span>{inv.invoice_id}</span>
+                      {currentUser?.role !== 'Clerk' && inv.status !== 'New' && (
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${inv.status === 'Escalated' ? 'bg-purple-500/25 text-purple-400 border border-purple-500/30' : 'bg-neon/10 text-neon border border-neon/30'}`}>
+                          {inv.status}
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-6 py-4 text-text-dim">{inv.invoice_date}</td>
                   <td className="px-6 py-4 text-gray-300 group-hover:text-white transition-colors" onClick={(e) => e.stopPropagation()}>
                     <Link to={`/vendor/${encodeURIComponent(inv.vendor_name)}`} className="hover:text-neon hover:underline">
@@ -194,19 +278,27 @@ const TriageTable = ({ invoices = [], setInvoices }) => {
                     </Link>
                   </td>
                   <td className="px-6 py-4 text-white font-mono">{formatMYR(inv.amount_rm)}</td>
-                  <td className="px-6 py-4 text-text-dim uppercase text-xs">
-                    {inv.fraud_label.replace(/_/g, ' ')}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <span className={`px-3 py-1 rounded-full font-bold text-xs ${getBadgeStyle(inv.risk_category)}`}>
-                      {Math.round(inv.risk_score)}
-                    </span>
+                  {currentUser?.role !== 'Clerk' && (
+                    <td className="px-6 py-4 text-text-dim uppercase text-xs">
+                      {inv.fraud_label.replace(/_/g, ' ')}
+                    </td>
+                  )}
+                  <td className="px-6 py-4 text-right font-mono">
+                    {currentUser?.role === 'Clerk' ? (
+                      <span className="px-3 py-1 rounded-full font-bold text-xs bg-panel-border text-gray-400 border border-panel-border/30">
+                        {inv.status}
+                      </span>
+                    ) : (
+                      <span className={`px-3 py-1 rounded-full font-bold text-xs ${getBadgeStyle(inv.risk_category)}`}>
+                        {Math.round(inv.risk_score)}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}
               {sortedInvoices.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="p-8 text-center text-text-dim">
+                  <td colSpan={currentUser?.role === 'Clerk' ? '5' : '6'} className="p-8 text-center text-text-dim">
                     No invoices found matching your criteria.
                   </td>
                 </tr>
@@ -219,6 +311,9 @@ const TriageTable = ({ invoices = [], setInvoices }) => {
       <CaseFileModal 
         invoice={selectedInvoice} 
         onClose={() => setSelectedInvoice(null)} 
+        invoices={invoices}
+        setInvoices={setInvoices}
+        currentUser={currentUser}
       />
     </>
   );

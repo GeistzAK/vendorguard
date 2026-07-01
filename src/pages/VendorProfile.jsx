@@ -18,7 +18,7 @@ const VendorProfile = ({ allInvoices = [] }) => {
     return (
       <div className="text-white text-center py-12 font-mono">
         <h2 className="text-2xl mb-4">Vendor Not Found</h2>
-        <Link to="/" className="text-neon hover:underline">Return to Dashboard</Link>
+        <Link to="/portal" className="text-neon hover:underline">Return to Dashboard</Link>
       </div>
     );
   }
@@ -68,7 +68,7 @@ const VendorProfile = ({ allInvoices = [] }) => {
       {/* Navigation & Header */}
       <div className="flex items-start justify-between mb-8">
         <div className="flex items-start space-x-4">
-          <Link to="/" className="text-text-dim hover:text-white transition-colors mt-1">
+          <Link to="/portal" className="text-text-dim hover:text-white transition-colors mt-1">
             <ArrowLeft className="w-6 h-6" />
           </Link>
           <Logo className="w-8 h-8 text-neon mt-1" />

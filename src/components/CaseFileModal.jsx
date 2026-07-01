@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, ArrowUp, Check, ExternalLink } from 'lucide-react';
+import { X, ArrowUp, Check, ExternalLink, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { processAllInvoices } from '../utils/risk_logic';
 import { generateCaseFileExplanation } from '../utils/llm_api';
 import Logo from './Logo';
 
-const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
+const CaseFileModal = ({ invoice, onClose, invoices, setInvoices, currentUser }) => {
   const navigate = useNavigate();
   const [aiExplanation, setAiExplanation] = useState('');
   const [loadingAi, setLoadingAi] = useState(false);
@@ -26,7 +26,37 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
     }
   }, [invoice]);
 
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget) onClose();
+  };
+
   if (!invoice) return null;
+
+  // RBAC Access Control for standard Clerks
+  if (currentUser?.role === 'Clerk') {
+    return (
+      <div 
+        className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200"
+        onClick={handleBackdropClick}
+      >
+        <div className="bg-panel border border-panel-border rounded-xl w-full max-w-md shadow-2xl p-8 text-center font-mono relative">
+          <div className="w-16 h-16 rounded-full bg-danger/10 flex items-center justify-center text-danger mx-auto mb-6">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h3 className="text-xl font-bold text-white mb-2">Access Denied</h3>
+          <p className="text-text-dim text-xs leading-relaxed mb-6">
+            This case file contains sensitive risk metrics and automated fraud scores. Access is restricted exclusively to the Chief Financial Officer and internal audit tiers.
+          </p>
+          <button 
+            onClick={onClose}
+            className="w-full bg-panel-border hover:bg-zinc-800 text-white py-3 rounded-lg text-xs font-bold transition-all uppercase tracking-wider outline-none cursor-pointer"
+          >
+            Close Dialog
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const score = Math.round(invoice.risk_score);
   
@@ -36,10 +66,6 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
       currency: 'MYR',
       minimumFractionDigits: 0
     }).format(amount);
-  };
-
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) onClose();
   };
 
   const handleEscalate = () => {
@@ -98,7 +124,7 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
       className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200"
       onClick={handleBackdropClick}
     >
-      <div className="bg-panel border border-panel-border rounded-xl w-full max-w-5xl shadow-2xl flex flex-col font-mono">
+      <div className="bg-panel border border-panel-border rounded-xl w-full max-w-5xl shadow-2xl flex flex-col font-mono max-h-[92vh] md:max-h-[90vh]">
         
         {/* Header */}
         <div className="p-4 border-b border-panel-border flex justify-between items-center">
@@ -136,7 +162,7 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
         </div>
 
         {/* Body Layout */}
-        <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 text-sm">
+        <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 text-sm overflow-y-auto">
           
           {/* Left Column (Narrower) */}
           <div className="lg:col-span-5 flex flex-col gap-6">
@@ -281,21 +307,41 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices }) => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <button 
-                onClick={handleEscalate}
-                className="flex items-center justify-center space-x-2 border border-danger/30 text-danger hover:bg-danger-bg py-3 rounded-lg transition-colors"
-              >
-                <ArrowUp className="w-4 h-4" />
-                <span>Escalate to CFO</span>
-              </button>
-              <button 
-                onClick={handleReview}
-                className="flex items-center justify-center space-x-2 bg-neon/10 border border-neon text-neon hover:bg-neon hover:text-black py-3 rounded-lg transition-colors"
-              >
-                <Check className="w-4 h-4" />
-                <span>Mark as Reviewed</span>
-              </button>
+            <div className="flex gap-4">
+              {currentUser?.role === 'Auditor' && (
+                <button 
+                  onClick={handleEscalate}
+                  disabled={invoice.status === 'Escalated' || invoice.status === 'Reviewed'}
+                  className="flex-1 flex items-center justify-center space-x-2 border border-danger/30 text-danger hover:bg-danger-bg py-3 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed outline-none cursor-pointer text-xs uppercase tracking-wider font-bold"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                  <span>{invoice.status === 'Escalated' ? 'Already Escalated' : 'Escalate to CFO'}</span>
+                </button>
+              )}
+              {currentUser?.role === 'CFO' && (
+                <>
+                  <button 
+                    onClick={() => {
+                      // Mock freeze action
+                      alert(`Payment for invoice ${invoice.invoice_id} has been suspended/frozen in the ERP pipeline.`);
+                      onClose();
+                    }}
+                    disabled={invoice.status === 'Reviewed'}
+                    className="flex-1 flex items-center justify-center space-x-2 border border-danger/30 text-danger hover:bg-danger-bg py-3 rounded-lg transition-colors outline-none cursor-pointer text-xs uppercase tracking-wider font-bold disabled:opacity-50"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Freeze Payment</span>
+                  </button>
+                  <button 
+                    onClick={handleReview}
+                    disabled={invoice.status === 'Reviewed'}
+                    className="flex-1 flex items-center justify-center space-x-2 bg-neon/10 border border-neon text-neon hover:bg-neon hover:text-black py-3 rounded-lg transition-colors disabled:opacity-50 outline-none cursor-pointer text-xs uppercase tracking-wider font-bold"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>Approve & Close</span>
+                  </button>
+                </>
+              )}
             </div>
 
           </div>

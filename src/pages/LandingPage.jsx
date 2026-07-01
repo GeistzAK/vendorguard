@@ -4,123 +4,56 @@ import { ArrowRight, Calculator, Shield, Cpu, Lock, CheckCircle } from 'lucide-r
 import Logo from '../components/Logo';
 
 // ----------------------------------------------------------------------
-// Lightweight, highly optimized Interactive Canvas Background Mesh
+// HLS Dynamic Streaming Video Background Component
 // ----------------------------------------------------------------------
-const InteractiveCanvas = () => {
-  const canvasRef = useRef(null);
+const VideoBackground = ({ src }) => {
+  const videoRef = useRef(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    
-    let animationFrameId;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    const video = videoRef.current;
+    if (!video) return;
 
-    const particles = [];
-    const particleCount = Math.min(80, Math.round((width * height) / 20000)); // Adaptive count
-    const connectionDistance = 120;
-    const mouse = { x: null, y: null, radius: 150 };
+    let hls;
 
-    // Initialize particles
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        radius: Math.random() * 2 + 1,
-      });
+    // Check if HLS is natively supported by browser (e.g. Safari)
+    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = src;
+    } else {
+      // Load hls.js dynamically from CDN for Chrome/Firefox/Edge compatibility
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1';
+      script.async = true;
+      document.body.appendChild(script);
+
+      script.onload = () => {
+        if (window.Hls && window.Hls.isSupported()) {
+          hls = new window.Hls({
+            maxMaxBufferLength: 10,
+            enableWorker: true
+          });
+          hls.loadSource(src);
+          hls.attachMedia(video);
+        }
+      };
+
+      return () => {
+        if (hls) hls.destroy();
+        document.body.removeChild(script);
+      };
     }
+  }, [src]);
 
-    const handleMouseMove = (e) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    };
-
-    const handleMouseLeave = () => {
-      mouse.x = null;
-      mouse.y = null;
-    };
-
-    const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('resize', handleResize);
-
-    // Animation Loop
-    const draw = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      // Draw grid points or connections
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-
-        // Move particle
-        p.x += p.vx;
-        p.y += p.vy;
-
-        // Bounce off bounds
-        if (p.x < 0 || p.x > width) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
-
-        // Mouse hover interaction: gently pull towards mouse
-        if (mouse.x !== null && mouse.y !== null) {
-          const dx = mouse.x - p.x;
-          const dy = mouse.y - p.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < mouse.radius) {
-            const force = (mouse.radius - dist) / mouse.radius;
-            p.x -= (dx / dist) * force * 0.6;
-            p.y -= (dy / dist) * force * 0.6;
-          }
-        }
-
-        // Draw particle dot
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(200, 241, 54, 0.25)'; // Neon Green dot
-        ctx.fill();
-
-        // Check connections
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dx = p.x - p2.x;
-          const dy = p.y - p2.y;
-          const dist = Math.hypot(dx, dy);
-
-          if (dist < connectionDistance) {
-            const alpha = (1 - dist / connectionDistance) * 0.12;
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(107, 125, 96, ${alpha})`; // Faint text-dim green connection lines
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-          }
-        }
-      }
-
-      animationFrameId = requestAnimationFrame(draw);
-    };
-
-    draw();
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, []);
-
-  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full z-0 block pointer-events-none" />;
+  return (
+    <video
+      ref={videoRef}
+      autoPlay
+      loop
+      muted
+      playsInline
+      className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none opacity-25"
+      style={{ filter: 'grayscale(60%) contrast(110%) blur(1px)' }} // Visual filter overlay matching premium theme
+    />
+  );
 };
 
 // ----------------------------------------------------------------------
@@ -129,6 +62,16 @@ const InteractiveCanvas = () => {
 const LandingPage = () => {
   const [spend, setSpend] = useState(50000000); // Default RM 50M
   const [vendors, setVendors] = useState(250);
+  const [scrollY, setScrollY] = useState(0);
+
+  // Scroll offset listener for 3D perspective scroll effects
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrollY(window.scrollY);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Setup Scroll Reveal Animations using Intersection Observer
   useEffect(() => {
@@ -189,11 +132,16 @@ const LandingPage = () => {
   return (
     <div className="min-h-screen bg-dark-bg text-gray-200 font-mono antialiased overflow-x-hidden relative">
       
-      {/* Dynamic Network Canvas Mesh Background */}
-      <InteractiveCanvas />
+      {/* Video stream background */}
+      <VideoBackground src="https://stream.mux.com/NcU3HlHeF7CUL86azTTzpy3Tlb00d6iF3BmCdFslMJYM.m3u8" />
+
+      {/* Airweave Ambient Glow Backdrops (Teal on left, Orange/Amber on right) */}
+      <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-neon/15 rounded-full blur-[160px] pointer-events-none -translate-x-1/3 -translate-y-1/3 z-0 animate-pulse" style={{ animationDuration: '8s' }}></div>
+      <div className="absolute top-[200px] right-0 w-[600px] h-[600px] bg-[#d97706]/10 rounded-full blur-[180px] pointer-events-none translate-x-1/4 -translate-y-1/4 z-0 animate-pulse" style={{ animationDuration: '12s' }}></div>
+      <div className="absolute top-[500px] left-1/3 w-[450px] h-[450px] bg-purple-500/5 rounded-full blur-[150px] pointer-events-none z-0"></div>
 
       {/* Grid overlay for structural support */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#141910_1px,transparent_1px),linear-gradient(to_bottom,#141910_1px,transparent_1px)] bg-[size:5rem_5rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none opacity-20"></div>
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#141910_1px,transparent_1px),linear-gradient(to_bottom,#141910_1px,transparent_1px)] bg-[size:5rem_5rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none opacity-20 z-0"></div>
 
       {/* Navigation Header */}
       <nav className="sticky top-0 z-50 backdrop-blur-md border-b border-panel-border bg-dark-bg/85 py-4 px-6 md:px-12">
@@ -206,6 +154,7 @@ const LandingPage = () => {
           </div>
           
           <div className="hidden md:flex items-center space-x-8 text-xs uppercase tracking-widest text-text-dim">
+            <a href="#about" className="hover:text-white transition-colors">About Us</a>
             <a href="#features" className="hover:text-white transition-colors">Features</a>
             <a href="#calculator" className="hover:text-white transition-colors">ROI Calculator</a>
             <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
@@ -257,6 +206,152 @@ const LandingPage = () => {
           </Link>
         </div>
       </header>
+
+      {/* Scroll-Driven 3D Dashboard Mockup Container */}
+      <div 
+        className="max-w-6xl mx-auto px-6 pb-20 relative z-20"
+        style={{ perspective: '1200px' }}
+      >
+        <div 
+          className="bg-panel border border-panel-border rounded-2xl shadow-2xl overflow-hidden transition-all duration-75 ease-out origin-top"
+          style={{
+            transform: `rotateX(${Math.max(0, 12 - scrollY * 0.03)}deg) scale(${Math.min(1.02, 0.9 + scrollY * 0.00025)}) translateY(${Math.min(0, -60 + scrollY * 0.15)}px)`,
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 40px rgba(200, 241, 54, 0.05)'
+          }}
+        >
+          {/* Mockup Header/Chrome */}
+          <div className="bg-dark-bg/85 border-b border-panel-border px-4 py-3.5 flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 rounded-full bg-[#ef4444]/30"></div>
+              <div className="w-3 h-3 rounded-full bg-[#f59e0b]/30"></div>
+              <div className="w-3 h-3 rounded-full bg-[#10b981]/30"></div>
+              <span className="text-[10px] text-text-dim/60 ml-4 font-mono select-none">// NUSANTARA_SECURE_TUNNEL // PORTAL_PREVIEW</span>
+            </div>
+            <div className="flex items-center space-x-2 bg-panel-border/30 px-3 py-1 rounded text-[9px] text-neon select-none font-bold">
+              <div className="w-1.5 h-1.5 rounded-full bg-neon animate-pulse"></div>
+              <span>RBAC ACTIVE: AUDITOR CLEARANCE</span>
+            </div>
+          </div>
+
+          {/* Mockup Body Content */}
+          <div className="p-6 bg-dark-bg/40 font-mono text-[10px] space-y-6">
+            
+            {/* Header metrics */}
+            <div className="grid grid-cols-4 gap-4">
+              <div className="border border-panel-border rounded-lg p-3 bg-panel/30">
+                <div className="text-text-dim mb-1">TOTAL INGESTED</div>
+                <div className="text-sm font-bold text-white">412 Invoices</div>
+              </div>
+              <div className="border border-panel-border rounded-lg p-3 bg-panel/30">
+                <div className="text-text-dim mb-1">RED ALERTS</div>
+                <div className="text-sm font-bold text-danger">3 Suspicious</div>
+              </div>
+              <div className="border border-panel-border rounded-lg p-3 bg-panel/30">
+                <div className="text-text-dim mb-1">AMBER WARNINGS</div>
+                <div className="text-sm font-bold text-amber-500">12 Flags</div>
+              </div>
+              <div className="border border-panel-border rounded-lg p-3 bg-panel/30">
+                <div className="text-text-dim mb-1">SSM MATCH RATE</div>
+                <div className="text-sm font-bold text-neon">100.0%</div>
+              </div>
+            </div>
+
+            {/* Table layout preview */}
+            <div className="border border-panel-border rounded-lg overflow-hidden bg-panel/20">
+              <div className="bg-panel-border/20 px-4 py-2 border-b border-panel-border flex justify-between font-bold text-text-dim text-[9px] uppercase tracking-wider">
+                <span>Triage Queue Preview</span>
+                <span className="text-neon">Live Analytics</span>
+              </div>
+              <div className="divide-y divide-panel-border/50">
+                <div className="px-4 py-3 flex justify-between items-center bg-danger-bg border-l-4 border-danger">
+                  <span className="font-bold text-white">INV-2026-089</span>
+                  <span className="text-text-dim">02 Jul 2026</span>
+                  <span className="text-gray-300">Nusantara Holdings</span>
+                  <span className="text-white font-bold">RM 1,250,000</span>
+                  <span className="text-danger font-bold text-[9px] uppercase bg-danger/10 border border-danger/30 px-2 py-0.5 rounded">SHELL ENTITY</span>
+                  <span className="text-right text-danger font-bold">92/100</span>
+                </div>
+                <div className="px-4 py-3 flex justify-between items-center bg-amber-500/5 border-l-4 border-amber-500">
+                  <span className="font-bold text-white">INV-2026-072</span>
+                  <span className="text-text-dim">01 Jul 2026</span>
+                  <span className="text-gray-300">Apex Solutions</span>
+                  <span className="text-white font-bold">RM 450,000</span>
+                  <span className="text-amber-500 font-bold text-[9px] uppercase bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">INVOICE SPLITTING</span>
+                  <span className="text-right text-amber-500 font-bold">68/100</span>
+                </div>
+                <div className="px-4 py-3 flex justify-between items-center border-l-4 border-transparent">
+                  <span className="font-bold text-white">INV-2026-041</span>
+                  <span className="text-text-dim">30 Jun 2026</span>
+                  <span className="text-gray-300">Global Logistics</span>
+                  <span className="text-white font-bold">RM 24,000</span>
+                  <span className="text-text-dim uppercase">NONE</span>
+                  <span className="text-right text-neon font-bold">12/100</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Prompt mockup */}
+            <div className="bg-panel-border/20 border border-panel-border rounded-lg p-4 font-mono text-[9px] relative overflow-hidden flex items-start space-x-3">
+              <div className="w-1.5 h-3 bg-neon animate-pulse mt-0.5"></div>
+              <div className="space-y-1.5 text-text-dim">
+                <p className="text-white font-bold">// CLAUDE-AI COMPLIANCE ANALYSIS SUMMARY</p>
+                <p className="text-gray-300">
+                  "Warning: Vendor Nusantara Holdings was incorporated 12 days prior to this invoice submission. The director listed in SSM records matches the brother of your Lead Procurement Officer (Basil Akbar). Escalation recommended."
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      {/* Who We Are & What We Do Section */}
+      <section id="about" className="reveal max-w-5xl mx-auto py-24 px-6 border-t border-panel-border relative z-10 font-mono">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
+          
+          {/* Left Column: Heading */}
+          <div className="md:col-span-5">
+            <div className="text-xs text-neon uppercase tracking-widest mb-3 font-bold">
+              // Core Mission
+            </div>
+            <h2 className="text-3xl md:text-4xl font-bold text-white leading-tight">
+              Intercepting procurement leakages <span className="text-neon italic font-normal">where standard ERPs are blind.</span>
+            </h2>
+          </div>
+
+          {/* Right Column: Descriptions */}
+          <div className="md:col-span-7 space-y-8 text-sm text-text-dim leading-relaxed">
+            <div>
+              <h3 className="text-white font-bold text-base mb-3 uppercase tracking-wider">// Who We Are</h3>
+              <p>
+                VendorGuard is a dedicated compliance technology sentinel engineered for mid-market and enterprise operations. Born out of forensic auditing experience, we address a critical corporate vulnerability: standard ERP systems (like SAP, Oracle, or NetSuite) are built to record transactions, not to detect structural fraud, insider collusion, or company registration anomalies.
+              </p>
+            </div>
+
+            <div>
+              <h3 className="text-white font-bold text-base mb-3 uppercase tracking-wider">// What We Do</h3>
+              <p>
+                We sit directly in the procurement pipeline, acting as a real-time integrity filter. By automatically connecting transaction records to live registry authorities (SSM Malaysia) and employing advanced, ACFE-modeled pattern recognition, we trace vendor backgrounds, flag invoice splitting, and alert management to fraud indicators before capital escapes.
+              </p>
+              <ul className="mt-4 space-y-2 text-xs text-gray-300">
+                <li className="flex items-center space-x-2">
+                  <span className="w-1.5 h-1.5 bg-neon rounded-full"></span>
+                  <span><strong>SSM Cross-Referencing:</strong> Instant validation of vendor age & incorporation.</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <span className="w-1.5 h-1.5 bg-neon rounded-full"></span>
+                  <span><strong>Collusion Tracing:</strong> Checking director relationships against employee records.</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <span className="w-1.5 h-1.5 bg-neon rounded-full"></span>
+                  <span><strong>AI Explanations:</strong> Clear, plain-text risk narratives generated on the fly.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+      </section>
 
       {/* Features Grid Section */}
       <section id="features" className="reveal max-w-7xl mx-auto py-20 px-6 border-t border-panel-border relative z-10">
