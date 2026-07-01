@@ -231,7 +231,7 @@ const LandingPage = () => {
         
         <h1 className="text-4xl md:text-7xl font-bold text-white tracking-tight leading-none mb-6">
           Intercept procurement fraud <br />
-          <span className="font-serif italic font-normal text-neon">
+          <span className="italic font-normal text-neon">
             before payment clearance
           </span>
         </h1>
@@ -263,7 +263,7 @@ const LandingPage = () => {
         <div className="text-center mb-16">
           <div className="text-xs text-neon uppercase tracking-widest mb-2 font-bold">// Differentiators</div>
           <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
-            Architected for <span className="font-serif italic font-normal text-neon">Mid-Market Integrity</span>
+            Architected for <span className="italic font-normal text-neon">Mid-Market Integrity</span>
           </h2>
         </div>
 
@@ -314,7 +314,7 @@ const LandingPage = () => {
           <div className="text-center md:text-left mb-10">
             <div className="text-xs text-neon uppercase tracking-widest mb-2 font-bold">// Value modeling</div>
             <h2 className="text-2xl md:text-3xl font-bold text-white">
-              CFO Interactive <span className="font-serif italic font-normal text-neon">ROI Calculator</span>
+              CFO Interactive <span className="italic font-normal text-neon">ROI Calculator</span>
             </h2>
           </div>
 
@@ -387,7 +387,7 @@ const LandingPage = () => {
               <div className="text-center pt-2">
                 <span className="text-text-dim text-[10px] block mb-1">CFO Return-on-Investment</span>
                 <span className="text-white text-3xl font-bold">
-                  {roiMultiplier}x <span className="font-serif italic font-normal text-neon">ROI</span>
+                  {roiMultiplier}x <span className="italic font-normal text-neon">ROI</span>
                 </span>
               </div>
             </div>
@@ -400,7 +400,7 @@ const LandingPage = () => {
         <div className="text-center mb-16">
           <div className="text-xs text-neon uppercase tracking-widest mb-2 font-bold">// Subscriptions</div>
           <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
-            Flexible <span className="font-serif italic font-normal text-neon">B2B SaaS Models</span>
+            Flexible <span className="italic font-normal text-neon">B2B SaaS Models</span>
           </h2>
         </div>
 
