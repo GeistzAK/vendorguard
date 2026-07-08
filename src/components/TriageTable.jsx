@@ -281,21 +281,25 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
             <span className="px-1.5 py-0.5 rounded bg-panel-border text-[9px] text-text-dim">{counts.all}</span>
           </button>
           
-          <button 
-            onClick={() => setActiveFilter('High')}
-            className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'High' ? 'border-danger text-danger bg-danger/5' : 'border-transparent text-text-dim hover:text-danger'}`}
-          >
-            <span>Red Alerts</span>
-            <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'High' ? 'bg-danger/20 text-danger' : 'bg-panel-border text-text-dim'}`}>{counts.high}</span>
-          </button>
-          
-          <button 
-            onClick={() => setActiveFilter('Warning')}
-            className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'Warning' ? 'border-amber-500 text-amber-500 bg-amber-500/5' : 'border-transparent text-text-dim hover:text-amber-500'}`}
-          >
-            <span>Amber Warnings</span>
-            <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'Warning' ? 'bg-amber-500/20 text-amber-500' : 'bg-panel-border text-text-dim'}`}>{counts.warning}</span>
-          </button>
+          {currentUser?.role !== 'Clerk' && (
+            <>
+              <button 
+                onClick={() => setActiveFilter('High')}
+                className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'High' ? 'border-danger text-danger bg-danger/5' : 'border-transparent text-text-dim hover:text-danger'}`}
+              >
+                <span>Red Alerts</span>
+                <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'High' ? 'bg-danger/20 text-danger' : 'bg-panel-border text-text-dim'}`}>{counts.high}</span>
+              </button>
+              
+              <button 
+                onClick={() => setActiveFilter('Warning')}
+                className={`px-6 py-3.5 border-b-2 transition-all flex items-center space-x-2 outline-none cursor-pointer ${activeFilter === 'Warning' ? 'border-amber-500 text-amber-500 bg-amber-500/5' : 'border-transparent text-text-dim hover:text-amber-500'}`}
+              >
+                <span>Amber Warnings</span>
+                <span className={`px-1.5 py-0.5 rounded text-[9px] ${activeFilter === 'Warning' ? 'bg-amber-500/20 text-amber-500' : 'bg-panel-border text-text-dim'}`}>{counts.warning}</span>
+              </button>
+            </>
+          )}
 
           <button 
             onClick={() => setActiveFilter('Escalated')}
