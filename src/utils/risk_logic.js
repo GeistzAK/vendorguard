@@ -116,6 +116,40 @@ function startProcessInvoice(invoiceArray) {
             score += 30;
             labels.push('threshold_hugging');
         }
+
+        // 6. Three-Way Match Verification (+35 pts)
+        let hasThreeWayMismatch = false;
+        if (invoice.po_details) {
+            // Check PO vs Invoice amount
+            if (invoice.amount_rm !== invoice.po_details.amount_rm) {
+                hasThreeWayMismatch = true;
+            }
+        }
+        if (invoice.do_details) {
+            // Check DO delivery status
+            if (invoice.do_details.status !== 'Fully Delivered') {
+                hasThreeWayMismatch = true;
+            }
+            // Check DO date vs Invoice date (Invoice should not pre-date delivery)
+            if (new Date(invoice.invoice_date) < new Date(invoice.do_details.delivery_date)) {
+                hasThreeWayMismatch = true;
+            }
+        }
+        if (hasThreeWayMismatch) {
+            score += 35;
+            labels.push('three_way_mismatch');
+        }
+
+        // 7. Bank Details Verification (+40 pts)
+        if (invoice.bank_details) {
+            const hasBankMismatch = 
+                invoice.bank_details.status === 'Mismatch' || 
+                invoice.bank_details.account_name.toLowerCase().trim() !== invoice.vendor_name.toLowerCase().trim();
+            if (hasBankMismatch) {
+                score += 40;
+                labels.push('bank_verification_failed');
+            }
+        }
         
         // Ensure status field exists
         const currentStatus = invoice.status || 'New';

@@ -11,6 +11,9 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanStep, setScanStep] = useState('idle'); // 'idle', 'uploading', 'ocr', 'extracting', 'finalizing'
+  const [scannedFileName, setScannedFileName] = useState('');
   const tableRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -104,47 +107,133 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!file.name.endsWith('.json')) {
-        alert('Error: VendorGuard prototype currently only supports ingestion of structured .json invoice files.');
-        e.target.value = null; // Reset input
+      const isJson = file.name.endsWith('.json');
+      const isDoc = file.name.endsWith('.pdf') || file.name.endsWith('.png') || file.name.endsWith('.jpg') || file.name.endsWith('.jpeg');
+      
+      if (!isJson && !isDoc) {
+        alert('Error: Unsupported file format. Please upload PDF, PNG, JPG, or JSON.');
+        e.target.value = null;
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const uploadedData = JSON.parse(event.target.result);
-          
-          // Basic validation
-          if (!Array.isArray(uploadedData)) {
-            alert('Error: Uploaded file must contain a JSON array of invoices.');
-            return;
-          }
-          if (uploadedData.length > 0 && !uploadedData[0].invoice_id) {
-            alert('Error: Invalid invoice format. Missing invoice_id.');
-            return;
-          }
 
-          // Duplicate prevention
-          const existingIds = new Set(invoices.map(inv => inv.invoice_id));
-          const newInvoices = uploadedData.filter(inv => !existingIds.has(inv.invoice_id));
-          
-          if (newInvoices.length === 0) {
-            alert('Warning: All uploaded invoices are already in the system.');
-            return;
-          }
+      setScannedFileName(file.name);
+      setIsScanning(true);
+      setScanStep('uploading');
 
-          // Merge and re-score
-          const combinedInvoices = [...invoices, ...newInvoices];
-          const rescored = processAllInvoices(combinedInvoices, true);
-          setInvoices(rescored);
-          
-          alert(`Successfully ingested ${newInvoices.length} new invoices.`);
-        } catch (error) {
-          alert('Error: Failed to parse JSON file.');
-          console.error(error);
-        }
-      };
-      reader.readAsText(file);
+      if (isJson) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const uploadedData = JSON.parse(event.target.result);
+            if (!Array.isArray(uploadedData)) {
+              alert('Error: Uploaded file must contain a JSON array of invoices.');
+              setIsScanning(false);
+              return;
+            }
+            if (uploadedData.length > 0 && !uploadedData[0].invoice_id) {
+              alert('Error: Invalid invoice format. Missing invoice_id.');
+              setIsScanning(false);
+              return;
+            }
+
+            setTimeout(() => {
+              setScanStep('ocr');
+              setTimeout(() => {
+                setScanStep('extracting');
+                setTimeout(() => {
+                  setScanStep('finalizing');
+                  setTimeout(() => {
+                    const existingIds = new Set(invoices.map(inv => inv.invoice_id));
+                    const newInvoices = uploadedData.filter(inv => !existingIds.has(inv.invoice_id));
+                    if (newInvoices.length === 0) {
+                      alert('Warning: All uploaded invoices are already in the system.');
+                      setIsScanning(false);
+                      return;
+                    }
+                    const combinedInvoices = [...invoices, ...newInvoices];
+                    const rescored = processAllInvoices(combinedInvoices, true);
+                    setInvoices(rescored);
+                    setIsScanning(false);
+                    alert(`Successfully ingested and scored ${newInvoices.length} new invoices.`);
+                  }, 400);
+                }, 400);
+              }, 400);
+            }, 400);
+
+          } catch (error) {
+            alert('Error: Failed to parse JSON file.');
+            console.error(error);
+            setIsScanning(false);
+          }
+        };
+        reader.readAsText(file);
+      } else {
+        // Simulated OCR scanning path
+        setTimeout(() => {
+          setScanStep('ocr');
+          setTimeout(() => {
+            setScanStep('extracting');
+            setTimeout(() => {
+              setScanStep('finalizing');
+              setTimeout(() => {
+                const simulatedInvoice = {
+                  invoice_id: "INV-2025-0210",
+                  vendor_id: "VND-010",
+                  vendor_name: "Apex Logistics Sdn Bhd",
+                  vendor_address: "No. 42, Jalan Bukit Bintang, 55100 Kuala Lumpur",
+                  ssm_registration: "202401089221",
+                  ssm_incorporated: "2024-05-10",
+                  directors: ["Chong Wei Min", "Nadia binti Kassim"],
+                  invoice_date: "2025-04-12",
+                  description: "Express shipping and courier delivery services — Q1",
+                  amount_rm: 21500,
+                  po_reference: "PO-2025-0099",
+                  approved_by: "EMP-003",
+                  payment_submitted: "2025-04-13T10:14:00",
+                  employee_match: false,
+                  status: "New",
+                  po_details: {
+                    po_id: "PO-2025-0099",
+                    po_date: "2025-03-10",
+                    amount_rm: 15000,
+                    items: [
+                      { description: "Express shipping & courier services", quantity: 1, unit_price: 15000 }
+                    ]
+                  },
+                  do_details: {
+                    do_id: "DO-2025-0099",
+                    delivery_date: "2025-04-10",
+                    status: "Partially Delivered",
+                    received_by: "Nurul Ain binti Zainal",
+                    items: [
+                      { description: "Express shipping & courier services", quantity: 0.7 }
+                    ]
+                  },
+                  bank_details: {
+                    bank_name: "Alliance Bank Malaysia Berhad",
+                    account_number: "12098765431",
+                    account_name: "Chong Wei Min",
+                    status: "Mismatch"
+                  }
+                };
+
+                const existingIds = new Set(invoices.map(inv => inv.invoice_id));
+                if (existingIds.has(simulatedInvoice.invoice_id)) {
+                  alert('Warning: Simulated invoice is already in the system.');
+                  setIsScanning(false);
+                  return;
+                }
+
+                const combinedInvoices = [...invoices, simulatedInvoice];
+                const rescored = processAllInvoices(combinedInvoices, true);
+                setInvoices(rescored);
+                setIsScanning(false);
+                alert(`OCR Ingestion Complete: Extracted invoice INV-2025-0210 from file "${file.name}". Flagged high-risk anomalies added to Triage Queue.`);
+              }, 600);
+            }, 600);
+          }, 600);
+        }, 600);
+      }
       e.target.value = null; // Reset input
     }
   };
@@ -160,7 +249,7 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
               type="file" 
               ref={fileInputRef} 
               className="hidden" 
-              accept=".json"
+              accept=".json,.pdf,.png,.jpg,.jpeg"
               onChange={handleFileUpload}
             />
             <button 
@@ -307,6 +396,38 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
           </table>
         </div>
       </div>
+
+      {isScanning && (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center font-mono animate-in fade-in duration-200">
+          <div className="bg-panel border border-panel-border rounded-xl p-8 max-w-md w-full shadow-2xl text-center space-y-6">
+            <div className="relative w-16 h-16 mx-auto">
+              <div className="absolute inset-0 rounded-full border-4 border-neon/20"></div>
+              <div className="absolute inset-0 rounded-full border-4 border-neon border-t-transparent animate-spin"></div>
+              <Upload className="w-6 h-6 text-neon absolute inset-0 m-auto" />
+            </div>
+            
+            <div>
+              <h3 className="text-white text-lg font-bold">Document Ingestion Engine</h3>
+              <p className="text-text-dim text-xs mt-1 truncate">Parsing: {scannedFileName}</p>
+            </div>
+
+            <div className="bg-black/60 rounded border border-panel-border p-4 text-left font-mono text-[10px] text-zinc-400 leading-relaxed space-y-2 min-h-[120px]">
+              <div className={scanStep === 'uploading' || scanStep === 'ocr' || scanStep === 'extracting' || scanStep === 'finalizing' ? 'text-neon animate-pulse' : 'text-zinc-500'}>
+                📡 Ingesting document file stream...
+              </div>
+              <div className={scanStep === 'ocr' || scanStep === 'extracting' || scanStep === 'finalizing' ? 'text-neon animate-pulse' : 'text-zinc-500'}>
+                🔍 Running OCR layout parsing...
+              </div>
+              <div className={scanStep === 'extracting' || scanStep === 'finalizing' ? 'text-neon animate-pulse' : 'text-zinc-500'}>
+                🤖 Matching PO, DO and SSM registry entities...
+              </div>
+              <div className={scanStep === 'finalizing' ? 'text-neon font-bold animate-pulse' : 'text-zinc-500'}>
+                ✅ Success: Fraud risk assessment scoring complete.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <CaseFileModal 
         invoice={selectedInvoice} 

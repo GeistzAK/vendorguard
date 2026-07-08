@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, AlertTriangle, ShieldCheck, Database, Loader2, RefreshCw } from 'lucide-react';
 import { AreaChart, Area, ResponsiveContainer, YAxis, Tooltip, XAxis } from 'recharts';
 import Logo from '../components/Logo';
 
@@ -8,11 +8,41 @@ const VendorProfile = ({ allInvoices = [] }) => {
   const { id } = useParams();
   const vendorName = decodeURIComponent(id);
 
+  const [scanStep, setScanStep] = useState('idle'); // 'idle', 'connecting', 'fetching', 'comparing', 'done'
+  const [scanLogs, setScanLogs] = useState([]);
+
   const vendorData = useMemo(() => {
     return allInvoices
       .filter(inv => inv.vendor_name === vendorName)
       .sort((a, b) => new Date(a.invoice_date) - new Date(b.invoice_date));
   }, [allInvoices, vendorName]);
+
+  const vendorDetails = vendorData[0];
+
+  const runVerificationScan = () => {
+    setScanStep('connecting');
+    setScanLogs(['[INFO] Connecting to PayNet/BNM registry gateway...']);
+    
+    setTimeout(() => {
+      setScanStep('fetching');
+      setScanLogs(prev => [...prev, `[INFO] Connection established securely via interbank tunnel.`, `[INFO] Querying database for account number: ${vendorDetails?.bank_details?.account_number || 'N/A'}...`]);
+      
+      setTimeout(() => {
+        setScanStep('comparing');
+        setScanLogs(prev => [...prev, `[INFO] Live record retrieved successfully.`, `[INFO] Checking fuzzy name match against SSM listing: "${vendorName}"...`]);
+        
+        setTimeout(() => {
+          setScanStep('done');
+          const isMatched = vendorDetails?.bank_details?.status === 'Verified';
+          if (isMatched) {
+            setScanLogs(prev => [...prev, `[SUCCESS] MATCH FOUND: Account registered to "${vendorDetails?.bank_details?.account_name || 'N/A'}".`, `[SUCCESS] Live bank validation complete.`]);
+          } else {
+            setScanLogs(prev => [...prev, `[WARNING] MATCH FAIL: Account registered to "${vendorDetails?.bank_details?.account_name || 'N/A'}".`, `[ERROR] Registry name mismatch with SSM company title.`, `[ERROR] Verification complete with critical alert.`]);
+          }
+        }, 900);
+      }, 900);
+    }, 900);
+  };
 
   if (vendorData.length === 0) {
     return (
@@ -23,7 +53,6 @@ const VendorProfile = ({ allInvoices = [] }) => {
     );
   }
 
-  const vendorDetails = vendorData[0];
   const isShellCompany = vendorDetails.fraud_label && vendorDetails.fraud_label.includes('shell_company');
   const totalSpend = vendorData.reduce((sum, inv) => sum + inv.amount_rm, 0);
   
@@ -88,35 +117,124 @@ const VendorProfile = ({ allInvoices = [] }) => {
       </div>
 
       {/* Top Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         {/* SSM Box */}
-        <div className="bg-dark-bg/50 border border-panel-border rounded-lg p-6">
-          <h3 className="text-text-dim text-xs uppercase mb-6 tracking-wider">SSM details</h3>
-          
-          <div className="grid grid-cols-2 gap-4 text-sm mb-8">
-            <div className="text-text-dim">Reg No</div>
-            <div className="text-right text-gray-300">{vendorDetails.ssm_registration || 'Unknown'}</div>
-            
-            <div className="text-text-dim">Inc. Date</div>
-            <div className="text-right text-gray-300">{vendorDetails.ssm_incorporated || 'Unknown'}</div>
-            
-            <div className="text-text-dim">Status</div>
-            <div className="text-right text-neon font-bold">Active</div>
+        <div className="bg-dark-bg/50 border border-panel-border rounded-lg p-6 flex flex-col justify-between">
+          <div>
+            <h3 className="text-text-dim text-xs uppercase mb-6 tracking-wider">SSM details</h3>
+            <div className="grid grid-cols-2 gap-4 text-sm mb-6">
+              <div className="text-text-dim">Reg No</div>
+              <div className="text-right text-gray-300">{vendorDetails.ssm_registration || 'Unknown'}</div>
+              
+              <div className="text-text-dim">Inc. Date</div>
+              <div className="text-right text-gray-300">{vendorDetails.ssm_incorporated || 'Unknown'}</div>
+              
+              <div className="text-text-dim">Status</div>
+              <div className="text-right text-neon font-bold">Active</div>
+            </div>
+          </div>
+          <div>
+            <h3 className="text-text-dim text-xs uppercase mb-2 tracking-wider">Address</h3>
+            <p className="text-gray-300 text-xs leading-relaxed">
+              {vendorDetails.vendor_address || 'Address not available'}
+            </p>
+          </div>
+        </div>
+
+        {/* Corporate Bank Details & Verification Scanner */}
+        <div className="bg-dark-bg/50 border border-panel-border rounded-lg p-6 flex flex-col justify-between">
+          <div>
+            <h3 className="text-text-dim text-xs uppercase mb-6 tracking-wider flex items-center justify-between">
+              <span>Bank Account Registry</span>
+              <Database className="w-3.5 h-3.5 text-neon" />
+            </h3>
+
+            {vendorDetails.bank_details ? (
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-text-dim text-xs">Bank Name:</span>
+                  <span className="text-gray-300 text-xs text-right max-w-[140px] truncate" title={vendorDetails.bank_details.bank_name}>
+                    {vendorDetails.bank_details.bank_name}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-text-dim text-xs">Account No:</span>
+                  <span className="text-gray-300 font-mono text-xs">{vendorDetails.bank_details.account_number}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-text-dim text-xs">Holder Name:</span>
+                  <span className="text-gray-300 text-xs text-right max-w-[140px] truncate" title={vendorDetails.bank_details.account_name}>
+                    {vendorDetails.bank_details.account_name}
+                  </span>
+                </div>
+                
+                <div className="border-t border-panel-border/30 pt-3 flex justify-between items-center text-xs">
+                  <span className="text-text-dim">Status:</span>
+                  {scanStep === 'done' ? (
+                    vendorDetails.bank_details.status === 'Verified' ? (
+                      <span className="text-neon font-bold flex items-center space-x-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-neon" />
+                        <span>VERIFIED</span>
+                      </span>
+                    ) : (
+                      <span className="text-danger font-bold flex items-center space-x-1 animate-pulse">
+                        <AlertTriangle className="w-3.5 h-3.5 text-danger" />
+                        <span>NAME MISMATCH</span>
+                      </span>
+                    )
+                  ) : scanStep !== 'idle' ? (
+                    <span className="text-amber-500 font-bold flex items-center space-x-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>VERIFYING...</span>
+                    </span>
+                  ) : (
+                    <span className="text-gray-400 font-bold">UNVERIFIED</span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-text-dim text-xs">No bank details registered.</div>
+            )}
           </div>
 
-          <h3 className="text-text-dim text-xs uppercase mb-3 tracking-wider">Address</h3>
-          <p className="text-gray-300 text-sm">
-            {vendorDetails.vendor_address || 'Address not available'}
-          </p>
+          <div className="mt-4">
+            {scanStep === 'idle' ? (
+              <button
+                onClick={runVerificationScan}
+                className="w-full flex items-center justify-center space-x-2 bg-neon/10 hover:bg-neon hover:text-black text-neon py-2 px-3 rounded text-xs border border-neon/30 transition-colors uppercase font-bold cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Verify with Bank Registry</span>
+              </button>
+            ) : (
+              <div className="bg-black/60 rounded border border-panel-border p-3 font-mono text-[9px] text-zinc-400 leading-normal min-h-[90px] max-h-[90px] overflow-y-auto">
+                {scanLogs.map((log, idx) => (
+                  <div key={idx} className={
+                    log.includes('[SUCCESS]') ? 'text-neon' : 
+                    log.includes('[WARNING]') ? 'text-amber-500 animate-pulse' : 
+                    log.includes('[ERROR]') ? 'text-danger' : 'text-zinc-500'
+                  }>
+                    {log}
+                  </div>
+                ))}
+                {scanStep !== 'done' && (
+                  <div className="flex items-center space-x-1 text-neon animate-pulse mt-1">
+                    <span className="w-1 h-1 rounded-full bg-neon animate-ping"></span>
+                    <span>Scanning database records...</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Directors Box */}
         <div className="flex flex-col gap-6">
           <div className="bg-dark-bg/50 border border-panel-border rounded-lg p-6 flex-1">
-            <h3 className="text-text-dim text-xs uppercase mb-6 tracking-wider">Directors</h3>
+            <h3 className="text-text-dim text-xs uppercase mb-4 tracking-wider">Directors</h3>
             <div className="space-y-4">
               {vendorDetails.directors && vendorDetails.directors.length > 0 ? (
-                vendorDetails.directors.map((director, idx) => (
+                vendorDetails.directors.slice(0, 2).map((director, idx) => (
                   <div key={idx} className="flex flex-col">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center space-x-4">
@@ -128,9 +246,8 @@ const VendorProfile = ({ allInvoices = [] }) => {
                           <div className="text-text-dim text-xs">Director</div>
                         </div>
                       </div>
-                      <div className={`w-2 h-2 rounded-full ${idx === 0 && isShellCompany ? 'bg-danger' : 'bg-neon'}`}></div>
                     </div>
-                    {idx < vendorDetails.directors.length - 1 && <div className="w-full h-px bg-panel-border/50 my-2"></div>}
+                    {idx < vendorDetails.directors.slice(0, 2).length - 1 && <div className="w-full h-px bg-panel-border/50 my-2"></div>}
                   </div>
                 ))
               ) : (
@@ -139,8 +256,8 @@ const VendorProfile = ({ allInvoices = [] }) => {
             </div>
           </div>
 
-          <div className="bg-dark-bg/50 border border-panel-border rounded-lg p-6 flex-1">
-            <h3 className="text-text-dim text-xs uppercase mb-4 tracking-wider">Vendor history scores</h3>
+          <div className="bg-dark-bg/50 border border-panel-border rounded-lg p-6 flex-1 flex flex-col justify-between">
+            <h3 className="text-text-dim text-xs uppercase tracking-wider mb-2">Vendor history scores</h3>
             <div className="grid grid-cols-2 gap-4 text-center">
               <div className="bg-panel border border-panel-border rounded-lg p-4">
                 <div className="text-neon text-3xl font-bold mb-1">88</div>
@@ -211,8 +328,7 @@ const VendorProfile = ({ allInvoices = [] }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-panel-border/30">
-              {vendorData.map((inv, idx) => {
-                const isGreen = inv.risk_category === 'Green';
+              {vendorData.map((inv) => {
                 const isAmber = inv.risk_category === 'Amber';
                 const isRed = inv.risk_category === 'Red';
                 

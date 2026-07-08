@@ -8,7 +8,6 @@
     { "employee_id": "EMP-003", "name": "Nurul Ain binti Zainal", "address": "No. 22, Jalan Sri Hartamas 7, Sri Hartamas, 50480 Kuala Lumpur" }
   ],
   "invoices": [
-
     {
       "invoice_id": "INV-2025-0041",
       "vendor_id": "VND-001",
@@ -25,7 +24,30 @@
       "payment_submitted": "2025-01-09T09:14:00",
       "employee_match": false,
       "fraud_label": "invoice_splitting",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0018",
+        "po_date": "2024-12-15",
+        "amount_rm": 185000,
+        "items": [
+          { "description": "General site maintenance & cleaning services - Block A & B", "quantity": 1, "unit_price": 185000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0018",
+        "delivery_date": "2025-01-05",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "General site maintenance & cleaning services - Block A & B", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Malayan Banking Berhad (Maybank)",
+        "account_number": "514012345678",
+        "account_name": "Teguh Jaya Facilities Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0049",
@@ -43,7 +65,30 @@
       "payment_submitted": "2025-01-15T10:02:00",
       "employee_match": false,
       "fraud_label": "invoice_splitting",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0024",
+        "po_date": "2024-12-28",
+        "amount_rm": 192000,
+        "items": [
+          { "description": "Electrical inspection & minor repair works", "quantity": 1, "unit_price": 192000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0024",
+        "delivery_date": "2025-01-12",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "Electrical inspection & minor repair works", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Malayan Banking Berhad (Maybank)",
+        "account_number": "514012345678",
+        "account_name": "Teguh Jaya Facilities Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0057",
@@ -61,9 +106,31 @@
       "payment_submitted": "2025-01-20T08:47:00",
       "employee_match": false,
       "fraud_label": "invoice_splitting",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0031",
+        "po_date": "2025-01-02",
+        "amount_rm": 197500,
+        "items": [
+          { "description": "Plumbing & drainage maintenance services", "quantity": 1, "unit_price": 197500 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0031",
+        "delivery_date": "2025-01-16",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "Plumbing & drainage maintenance services", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Malayan Banking Berhad (Maybank)",
+        "account_number": "514012345678",
+        "account_name": "Teguh Jaya Facilities Sdn Bhd",
+        "status": "Verified"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0063",
       "vendor_id": "VND-002",
@@ -80,7 +147,30 @@
       "payment_submitted": "2025-03-11T09:12:00",
       "employee_match": false,
       "fraud_label": "shell_company",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0044",
+        "po_date": "2025-02-15",
+        "amount_rm": 48500,
+        "items": [
+          { "description": "Landscaping & external area upkeep - Phase 2", "quantity": 1, "unit_price": 48500 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0044",
+        "delivery_date": "2025-03-08",
+        "status": "Fully Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Landscaping & external area upkeep - Phase 2", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "CIMB Bank Berhad",
+        "account_number": "8009876543",
+        "account_name": "Hafizuddin bin Saari",
+        "status": "Mismatch"
+      }
     },
     {
       "invoice_id": "INV-2025-0071",
@@ -98,9 +188,31 @@
       "payment_submitted": "2025-03-29T23:41:00",
       "employee_match": false,
       "fraud_label": "shell_company",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0044",
+        "po_date": "2025-02-15",
+        "amount_rm": 48500,
+        "items": [
+          { "description": "Landscaping & external area upkeep - Phase 2", "quantity": 1, "unit_price": 48500 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0044-B",
+        "delivery_date": "2025-03-27",
+        "status": "Partially Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Landscaping & external area upkeep - Phase 2", "quantity": 0.5 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "CIMB Bank Berhad",
+        "account_number": "8009876543",
+        "account_name": "Hafizuddin bin Saari",
+        "status": "Mismatch"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0078",
       "vendor_id": "VND-003",
@@ -117,7 +229,30 @@
       "payment_submitted": "2025-02-06T11:30:00",
       "employee_match": true,
       "fraud_label": "employee_address_match",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0037",
+        "po_date": "2025-01-10",
+        "amount_rm": 74800,
+        "items": [
+          { "description": "Air-conditioning servicing & refrigerant refill", "quantity": 1, "unit_price": 74800 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0037",
+        "delivery_date": "2025-02-02",
+        "status": "Fully Delivered",
+        "received_by": "Nurul Ain binti Zainal",
+        "items": [
+          { "description": "Air-conditioning servicing & refrigerant refill", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Public Bank Berhad",
+        "account_number": "3198765421",
+        "account_name": "Cergas Maju Technical Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0085",
@@ -135,9 +270,31 @@
       "payment_submitted": "2025-03-02T10:15:00",
       "employee_match": true,
       "fraud_label": "employee_address_match",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0052",
+        "po_date": "2025-02-12",
+        "amount_rm": 81200,
+        "items": [
+          { "description": "Air-conditioning servicing Phase 3", "quantity": 1, "unit_price": 81200 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0052",
+        "delivery_date": "2025-03-05",
+        "status": "Fully Delivered",
+        "received_by": "Nurul Ain binti Zainal",
+        "items": [
+          { "description": "Air-conditioning servicing Phase 3", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Public Bank Berhad",
+        "account_number": "3198765421",
+        "account_name": "Cergas Maju Technical Sdn Bhd",
+        "status": "Verified"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0091",
       "vendor_id": "VND-004",
@@ -154,7 +311,30 @@
       "payment_submitted": "2025-02-13T09:05:00",
       "employee_match": false,
       "fraud_label": "fuzzy_duplicate",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0041",
+        "po_date": "2025-01-20",
+        "amount_rm": 48500,
+        "items": [
+          { "description": "Fire suppression system inspection & cert", "quantity": 1, "unit_price": 48500 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0041",
+        "delivery_date": "2025-02-10",
+        "status": "Fully Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Fire suppression system inspection & cert", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "RHB Bank Berhad",
+        "account_number": "214012345999",
+        "account_name": "Wawasan Teknikal & Perkhidmatan Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0099",
@@ -172,9 +352,31 @@
       "payment_submitted": "2025-02-17T23:18:00",
       "employee_match": false,
       "fraud_label": "fuzzy_duplicate",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0041",
+        "po_date": "2025-01-20",
+        "amount_rm": 48500,
+        "items": [
+          { "description": "Fire suppression system inspection & cert", "quantity": 1, "unit_price": 48500 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0041",
+        "delivery_date": "2025-02-10",
+        "status": "Fully Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Fire suppression system inspection & cert", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "RHB Bank Berhad",
+        "account_number": "214012345999",
+        "account_name": "Wawasan Teknikal & Perkhidmatan Sdn Bhd",
+        "status": "Verified"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0104",
       "vendor_id": "VND-005",
@@ -191,7 +393,30 @@
       "payment_submitted": "2025-01-23T09:30:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0012",
+        "po_date": "2025-01-02",
+        "amount_rm": 32000,
+        "items": [
+          { "description": "Daily cleaning services - January 2025", "quantity": 1, "unit_price": 32000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0012-A",
+        "delivery_date": "2025-01-20",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "Daily cleaning services", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Hong Leong Bank Berhad",
+        "account_number": "1160456723",
+        "account_name": "Hijau Bersih Maintenance Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0112",
@@ -209,7 +434,30 @@
       "payment_submitted": "2025-02-21T09:15:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0012",
+        "po_date": "2025-01-02",
+        "amount_rm": 32000,
+        "items": [
+          { "description": "Daily cleaning services - February 2025", "quantity": 1, "unit_price": 32000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0012-B",
+        "delivery_date": "2025-02-18",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "Daily cleaning services", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Hong Leong Bank Berhad",
+        "account_number": "1160456723",
+        "account_name": "Hijau Bersih Maintenance Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0119",
@@ -227,9 +475,31 @@
       "payment_submitted": "2025-03-22T09:00:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0012",
+        "po_date": "2025-01-02",
+        "amount_rm": 32000,
+        "items": [
+          { "description": "Daily cleaning services - March 2025", "quantity": 1, "unit_price": 32000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0012-C",
+        "delivery_date": "2025-03-19",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "Daily cleaning services", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Hong Leong Bank Berhad",
+        "account_number": "1160456723",
+        "account_name": "Hijau Bersih Maintenance Sdn Bhd",
+        "status": "Verified"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0125",
       "vendor_id": "VND-006",
@@ -246,7 +516,30 @@
       "payment_submitted": "2025-01-31T10:45:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0022",
+        "po_date": "2025-01-05",
+        "amount_rm": 55000,
+        "items": [
+          { "description": "Generator set preventive maintenance & load testing", "quantity": 1, "unit_price": 55000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0022",
+        "delivery_date": "2025-01-28",
+        "status": "Fully Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Generator set preventive maintenance & load testing", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "AmBank (M) Berhad",
+        "account_number": "88810234567",
+        "account_name": "Bestari Mekanikal Engineering Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0133",
@@ -264,9 +557,31 @@
       "payment_submitted": "2025-03-06T11:20:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0048",
+        "po_date": "2025-02-10",
+        "amount_rm": 67500,
+        "items": [
+          { "description": "Lift & escalator quarterly servicing", "quantity": 1, "unit_price": 67500 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0048",
+        "delivery_date": "2025-03-02",
+        "status": "Fully Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Lift & escalator quarterly servicing", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "AmBank (M) Berhad",
+        "account_number": "88810234567",
+        "account_name": "Bestari Mekanikal Engineering Sdn Bhd",
+        "status": "Verified"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0140",
       "vendor_id": "VND-007",
@@ -283,7 +598,30 @@
       "payment_submitted": "2025-02-19T14:30:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0039",
+        "po_date": "2025-01-20",
+        "amount_rm": 28500,
+        "items": [
+          { "description": "Water tank cleaning & water treatment", "quantity": 1, "unit_price": 28500 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0039",
+        "delivery_date": "2025-02-15",
+        "status": "Fully Delivered",
+        "received_by": "Nurul Ain binti Zainal",
+        "items": [
+          { "description": "Water tank cleaning & water treatment", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Alliance Bank Malaysia Berhad",
+        "account_number": "12045678222",
+        "account_name": "Harmoni Bina Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0148",
@@ -301,9 +639,31 @@
       "payment_submitted": "2025-04-03T09:55:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0061",
+        "po_date": "2025-03-10",
+        "amount_rm": 19800,
+        "items": [
+          { "description": "Pest control treatment - full coverage", "quantity": 1, "unit_price": 19800 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0061",
+        "delivery_date": "2025-03-29",
+        "status": "Fully Delivered",
+        "received_by": "Nurul Ain binti Zainal",
+        "items": [
+          { "description": "Pest control treatment - full coverage", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Alliance Bank Malaysia Berhad",
+        "account_number": "12045678222",
+        "account_name": "Harmoni Bina Sdn Bhd",
+        "status": "Verified"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0155",
       "vendor_id": "VND-008",
@@ -320,7 +680,31 @@
       "payment_submitted": "2025-01-16T10:00:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0009",
+        "po_date": "2024-11-20",
+        "amount_rm": 271000,
+        "items": [
+          { "description": "Security system upgrade & CCTV - Phase 1", "quantity": 1, "unit_price": 128000 },
+          { "description": "Security system upgrade & CCTV - Phase 2", "quantity": 1, "unit_price": 143000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0009-A",
+        "delivery_date": "2025-01-10",
+        "status": "Fully Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Security system upgrade & CCTV - Phase 1", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "OCBC Bank (Malaysia) Berhad",
+        "account_number": "1019087654",
+        "account_name": "Mutiara Reka Sdn Bhd",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0163",
@@ -338,9 +722,32 @@
       "payment_submitted": "2025-03-13T09:40:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0009",
+        "po_date": "2024-11-20",
+        "amount_rm": 271000,
+        "items": [
+          { "description": "Security system upgrade & CCTV - Phase 1", "quantity": 1, "unit_price": 128000 },
+          { "description": "Security system upgrade & CCTV - Phase 2", "quantity": 1, "unit_price": 143000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0009-B",
+        "delivery_date": "2025-03-10",
+        "status": "Fully Delivered",
+        "received_by": "Ahmad Fadzillah bin Roslan",
+        "items": [
+          { "description": "Security system upgrade & CCTV - Phase 2", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "OCBC Bank (Malaysia) Berhad",
+        "account_number": "1019087654",
+        "account_name": "Mutiara Reka Sdn Bhd",
+        "status": "Verified"
+      }
     },
-
     {
       "invoice_id": "INV-2025-0170",
       "vendor_id": "VND-009",
@@ -357,7 +764,30 @@
       "payment_submitted": "2025-03-01T09:20:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0045",
+        "po_date": "2025-01-05",
+        "amount_rm": 24000,
+        "items": [
+          { "description": "Monthly landscaping & garden maintenance Q1 2025", "quantity": 1, "unit_price": 24000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0045-A",
+        "delivery_date": "2025-02-25",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "Monthly landscaping & garden maintenance", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Malayan Banking Berhad (Maybank)",
+        "account_number": "164011223344",
+        "account_name": "Alam Flora Landscape & Services Enterprise",
+        "status": "Verified"
+      }
     },
     {
       "invoice_id": "INV-2025-0177",
@@ -375,7 +805,30 @@
       "payment_submitted": "2025-04-06T09:00:00",
       "employee_match": false,
       "fraud_label": "none",
-      "risk_score": 0
+      "risk_score": 0,
+      "po_details": {
+        "po_id": "PO-2025-0045",
+        "po_date": "2025-01-05",
+        "amount_rm": 24000,
+        "items": [
+          { "description": "Monthly landscaping & garden maintenance Q2 2025", "quantity": 1, "unit_price": 24000 }
+        ]
+      },
+      "do_details": {
+        "do_id": "DO-2025-0045-B",
+        "delivery_date": "2025-04-02",
+        "status": "Fully Delivered",
+        "received_by": "Lim Chee Keong",
+        "items": [
+          { "description": "Monthly landscaping & garden maintenance", "quantity": 1 }
+        ]
+      },
+      "bank_details": {
+        "bank_name": "Malayan Banking Berhad (Maybank)",
+        "account_number": "164011223344",
+        "account_name": "Alam Flora Landscape & Services Enterprise",
+        "status": "Verified"
+      }
     }
   ],
 

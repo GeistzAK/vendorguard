@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, ArrowUp, Check, ExternalLink, Lock } from 'lucide-react';
+import { X, ArrowUp, Check, ExternalLink, Lock, CheckCircle2, AlertTriangle, FileText, Truck, FileSpreadsheet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { processAllInvoices } from '../utils/risk_logic';
 import { generateCaseFileExplanation } from '../utils/llm_api';
@@ -59,6 +59,8 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices, currentUser })
   }
 
   const score = Math.round(invoice.risk_score);
+  const hasThreeWayMismatch = invoice.fraud_label && invoice.fraud_label.includes('three_way_mismatch');
+  const hasBankMismatch = invoice.fraud_label && invoice.fraud_label.includes('bank_verification_failed');
   
   const formatMYR = (amount) => {
     return new Intl.NumberFormat('en-MY', {
@@ -234,6 +236,41 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices, currentUser })
                 </div>
               </div>
             </div>
+
+            {/* Bank account verification info */}
+            {invoice.bank_details && (
+              <div className={`border border-panel-border rounded-lg p-5 bg-dark-bg/50 ${hasBankMismatch ? 'border-danger/30' : ''}`}>
+                <h4 className="text-text-dim mb-4 uppercase tracking-wider text-xs flex items-center space-x-2">
+                  <span>Registered Bank Account</span>
+                </h4>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-text-dim">Bank Name</span>
+                    <span className="text-gray-300 text-xs text-right truncate max-w-[150px]" title={invoice.bank_details.bank_name}>
+                      {invoice.bank_details.bank_name}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-text-dim">Account No</span>
+                    <span className="text-gray-300 font-mono text-xs">{invoice.bank_details.account_number}</span>
+                  </div>
+                  <div className="flex flex-col gap-1 border-t border-panel-border/30 pt-2">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-text-dim">Acc Holder:</span>
+                      <span className={`font-bold text-xs text-right truncate max-w-[160px] ${hasBankMismatch ? 'text-danger' : 'text-gray-300'}`} title={invoice.bank_details.account_name}>
+                        {invoice.bank_details.account_name}
+                      </span>
+                    </div>
+                    {hasBankMismatch && (
+                      <div className="text-[10px] text-danger bg-danger/10 p-2 rounded mt-1.5 leading-tight flex items-start space-x-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-danger mt-0.5" />
+                        <span>Registry Mismatch: Account registered under Director's personal name instead of corporate entity.</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
             
             <button
               onClick={() => navigate(`/vendor/${encodeURIComponent(invoice.vendor_name)}`)}
@@ -344,6 +381,184 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices, currentUser })
               )}
             </div>
 
+          </div>
+
+          {/* Three-Way Match Verification Card */}
+          <div className="lg:col-span-12 border border-panel-border rounded-lg p-6 bg-dark-bg/30">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center space-x-3">
+                <FileSpreadsheet className="w-5 h-5 text-neon" />
+                <h3 className="text-white text-base font-bold">Three-Way Match Verification</h3>
+              </div>
+              <div className="text-xs">
+                {invoice.po_details ? (
+                  hasThreeWayMismatch ? (
+                    <span className="px-3 py-1 rounded bg-danger/10 text-danger border border-danger/20 font-bold">
+                      ⚠️ MATCH DISCREPANCY DETECTED
+                    </span>
+                  ) : (
+                    <span className="px-3 py-1 rounded bg-neon/10 text-neon border border-neon/30 font-bold">
+                      ✓ ALL DOCUMENTS MATCHED
+                    </span>
+                  )
+                ) : (
+                  <span className="px-3 py-1 rounded bg-gray-500/10 text-gray-400 border border-gray-500/20 font-bold">
+                    NO PO DETAILS FOR THIS SCENARIO
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {invoice.po_details ? (
+              <div className="space-y-6">
+                {/* Three Columns */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Purchase Order (PO) */}
+                  <div className="border border-panel-border/60 rounded p-4 bg-panel/30 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center space-x-2 text-neon text-xs font-bold mb-2">
+                        <FileText className="w-4 h-4" />
+                        <span>1. PURCHASE ORDER</span>
+                      </div>
+                      <div className="text-white font-bold mb-1">{invoice.po_details.po_id}</div>
+                      <div className="text-text-dim text-[11px] mb-3">Issued: {invoice.po_details.po_date}</div>
+                      
+                      <div className="space-y-2 border-t border-panel-border/30 pt-3">
+                        {invoice.po_details.items.map((item, idx) => (
+                          <div key={idx} className="flex justify-between text-xs text-gray-300">
+                            <span className="truncate pr-2">{item.description}</span>
+                            <span className="font-mono flex-shrink-0">x{item.quantity}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="border-t border-panel-border/30 pt-3 mt-4 flex justify-between items-center text-xs">
+                      <span className="text-text-dim">Approved Total:</span>
+                      <span className="text-white font-bold">{formatMYR(invoice.po_details.amount_rm)}</span>
+                    </div>
+                  </div>
+
+                  {/* Delivery Order (DO) */}
+                  <div className="border border-panel-border/60 rounded p-4 bg-panel/30 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center space-x-2 text-neon text-xs font-bold mb-2">
+                        <Truck className="w-4 h-4" />
+                        <span>2. DELIVERY ORDER</span>
+                      </div>
+                      <div className="text-white font-bold mb-1">{invoice.do_details ? invoice.do_details.do_id : 'N/A'}</div>
+                      <div className="text-text-dim text-[11px] mb-3">Delivered: {invoice.do_details ? invoice.do_details.delivery_date : 'N/A'}</div>
+                      
+                      <div className="space-y-2 border-t border-panel-border/30 pt-3">
+                        {invoice.do_details ? (
+                          invoice.do_details.items.map((item, idx) => (
+                            <div key={idx} className="flex justify-between text-xs text-gray-300">
+                              <span className="truncate pr-2">{item.description}</span>
+                              <span className="font-mono flex-shrink-0">x{item.quantity}</span>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-text-dim text-xs italic">No delivery order found</div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="border-t border-panel-border/30 pt-3 mt-4 flex justify-between items-center text-xs">
+                      <span className="text-text-dim">Delivery Status:</span>
+                      {invoice.do_details ? (
+                        <span className={`font-bold ${invoice.do_details.status === 'Fully Delivered' ? 'text-neon' : 'text-danger'}`}>
+                          {invoice.do_details.status}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">N/A</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Invoice */}
+                  <div className="border border-panel-border/60 rounded p-4 bg-panel/30 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center space-x-2 text-neon text-xs font-bold mb-2">
+                        <FileText className="w-4 h-4" />
+                        <span>3. INVOICE</span>
+                      </div>
+                      <div className="text-white font-bold mb-1">{invoice.invoice_id}</div>
+                      <div className="text-text-dim text-[11px] mb-3">Submitted: {invoice.invoice_date}</div>
+                      
+                      <div className="space-y-2 border-t border-panel-border/30 pt-3">
+                        <div className="flex justify-between text-xs text-gray-300">
+                          <span className="truncate pr-2">{invoice.description}</span>
+                          <span className="font-mono flex-shrink-0">x1</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="border-t border-panel-border/30 pt-3 mt-4 flex justify-between items-center text-xs">
+                      <span className="text-text-dim">Billed Total:</span>
+                      <span className="text-white font-bold">{formatMYR(invoice.amount_rm)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Verification Checks Checklist */}
+                <div className="border-t border-panel-border/40 pt-4 bg-dark-bg/20 rounded p-4 border border-panel-border/50">
+                  <h4 className="text-white text-xs font-bold mb-3 uppercase tracking-wider">Document Validation Checks</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    {/* Check 1 */}
+                    <div className="flex items-start space-x-3">
+                      {invoice.amount_rm === invoice.po_details.amount_rm ? (
+                        <CheckCircle2 className="w-4.5 h-4.5 text-neon flex-shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-4.5 h-4.5 text-danger flex-shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <div className="text-white font-bold">PO vs Invoice Amount</div>
+                        <div className="text-text-dim text-[11px] mt-0.5">
+                          {invoice.amount_rm === invoice.po_details.amount_rm 
+                            ? "Invoice matches approved PO amount." 
+                            : `Mismatch: Invoice (RM ${invoice.amount_rm}) vs PO (RM ${invoice.po_details.amount_rm}).`}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Check 2 */}
+                    <div className="flex items-start space-x-3">
+                      {invoice.do_details && invoice.do_details.status === 'Fully Delivered' ? (
+                        <CheckCircle2 className="w-4.5 h-4.5 text-neon flex-shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-4.5 h-4.5 text-danger flex-shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <div className="text-white font-bold">Delivery Fulfillment</div>
+                        <div className="text-text-dim text-[11px] mt-0.5">
+                          {invoice.do_details && invoice.do_details.status === 'Fully Delivered'
+                            ? "Goods/Services were verified as fully delivered."
+                            : `Unfulfilled: Delivery status is '${invoice.do_details ? invoice.do_details.status : 'N/A'}'.`}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Check 3 */}
+                    <div className="flex items-start space-x-3">
+                      {invoice.do_details && new Date(invoice.invoice_date) >= new Date(invoice.do_details.delivery_date) ? (
+                        <CheckCircle2 className="w-4.5 h-4.5 text-neon flex-shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-4.5 h-4.5 text-danger flex-shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <div className="text-white font-bold">Billing Timeline Check</div>
+                        <div className="text-text-dim text-[11px] mt-0.5">
+                          {invoice.do_details && new Date(invoice.invoice_date) >= new Date(invoice.do_details.delivery_date)
+                            ? "Chronological order OK (DO date before Invoice date)."
+                            : "Timeline breach: Invoice dated before verified delivery completion."}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-text-dim text-xs py-4 text-center">
+                This transaction does not have active procurement logs for three-way matching.
+              </div>
+            )}
           </div>
 
         </div>
