@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, ArrowUp, Check, ExternalLink, Lock, CheckCircle2, AlertTriangle, FileText, Truck, FileSpreadsheet } from 'lucide-react';
+import { X, ArrowUp, Check, ExternalLink, Lock, CheckCircle2, AlertTriangle, FileText, Truck, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { processAllInvoices } from '../utils/risk_logic';
 import { generateCaseFileExplanation } from '../utils/llm_api';
@@ -79,11 +79,50 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices, currentUser })
     onClose();
   };
 
-  const handleReview = () => {
+  const handleSignApprove = () => {
+    const existingSignatures = invoice.signatures || [];
+    const alreadySigned = existingSignatures.some(sig => sig.role === currentUser.role);
+    if (alreadySigned) return;
+
+    const newSignature = {
+      role: currentUser.role,
+      user: currentUser.name,
+      timestamp: new Date().toISOString()
+    };
+    
+    const updatedSignatures = [...existingSignatures, newSignature];
+    let nextStatus = invoice.status || 'New';
+    const isHighOrMedium = invoice.risk_category === 'Red' || invoice.risk_category === 'Amber';
+
+    if (isHighOrMedium) {
+      const hasAuditor = updatedSignatures.some(s => s.role === 'Auditor');
+      const hasCFO = updatedSignatures.some(s => s.role === 'CFO');
+      
+      if (hasAuditor && hasCFO) {
+        nextStatus = 'Reviewed';
+      } else if (hasAuditor) {
+        nextStatus = 'Awaiting CFO Co-sign';
+      } else if (hasCFO) {
+        nextStatus = 'Awaiting Auditor Co-sign';
+      }
+    } else {
+      nextStatus = 'Reviewed';
+    }
+
     const updated = invoices.map(inv => 
-      inv.invoice_id === invoice.invoice_id ? { ...inv, status: 'Reviewed' } : inv
+      inv.invoice_id === invoice.invoice_id 
+        ? { ...inv, status: nextStatus, signatures: updatedSignatures } 
+        : inv
     );
+    
     setInvoices(processAllInvoices(updated, true));
+    
+    if (nextStatus === 'Reviewed') {
+      alert(`Invoice ${invoice.invoice_id} has been fully approved with dual signatures and closed.`);
+    } else {
+      alert(`Invoice ${invoice.invoice_id} signed by ${currentUser.name}. Awaiting co-signature to complete approval.`);
+    }
+    
     onClose();
   };
 
@@ -344,22 +383,100 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices, currentUser })
               </div>
             </div>
 
+            {/* Dual Sign-off & Audit Log Section */}
+            <div className="border border-panel-border rounded-lg p-5 bg-dark-bg/40 space-y-4">
+              <div className="flex items-center space-x-2 border-b border-panel-border/50 pb-2">
+                <ShieldCheck className="w-5 h-5 text-neon" />
+                <h4 className="text-white text-xs font-bold tracking-wider uppercase font-mono">
+                  Dual Sign-off Control (Four-Eyes Principle)
+                </h4>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Auditor Signature Slot */}
+                <div className={`p-3 rounded-lg border flex flex-col justify-between ${
+                  (invoice.signatures || []).some(s => s.role === 'Auditor')
+                    ? 'bg-neon/5 border-neon/30 text-neon'
+                    : 'bg-zinc-900/50 border-panel-border text-text-dim'
+                }`}>
+                  <span className="text-[10px] font-bold tracking-widest uppercase mb-1">Auditor Verification</span>
+                  {(() => {
+                    const sig = (invoice.signatures || []).find(s => s.role === 'Auditor');
+                    if (sig) {
+                      return (
+                        <div className="text-xs">
+                          <div className="font-bold text-white">✓ VERIFIED & SIGNED</div>
+                          <div className="text-[10px] mt-1 text-zinc-300">User: {sig.user}</div>
+                          <div className="text-[9px] mt-0.5 opacity-60">Date: {new Date(sig.timestamp).toLocaleString()}</div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="text-xs italic text-zinc-500">
+                        🗙 Pending Auditor Sign-off
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* CFO Signature Slot */}
+                <div className={`p-3 rounded-lg border flex flex-col justify-between ${
+                  (invoice.signatures || []).some(s => s.role === 'CFO')
+                    ? 'bg-neon/5 border-neon/30 text-neon'
+                    : 'bg-zinc-900/50 border-panel-border text-text-dim'
+                }`}>
+                  <span className="text-[10px] font-bold tracking-widest uppercase mb-1">CFO Co-sign</span>
+                  {(() => {
+                    const sig = (invoice.signatures || []).find(s => s.role === 'CFO');
+                    if (sig) {
+                      return (
+                        <div className="text-xs">
+                          <div className="font-bold text-white">✓ CO-SIGNED</div>
+                          <div className="text-[10px] mt-1 text-zinc-300">User: {sig.user}</div>
+                          <div className="text-[9px] mt-0.5 opacity-60">Date: {new Date(sig.timestamp).toLocaleString()}</div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="text-xs italic text-zinc-500">
+                        🗙 Pending CFO Co-sign
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+              
+              {/* Compliance Note */}
+              <div className="text-[9px] text-zinc-500 italic bg-black/30 p-2.5 rounded border border-panel-border/30 leading-relaxed">
+                ℹ️ Compliance Note: Invoices flagged as High (Red) or Warning (Amber) risk require dual verification. Both the internal auditor and the CFO must sign off before the status transitions to Reviewed.
+              </div>
+            </div>
+
             <div className="flex gap-4">
               {currentUser?.role === 'Auditor' && (
-                <button 
-                  onClick={handleEscalate}
-                  disabled={invoice.status === 'Escalated' || invoice.status === 'Reviewed'}
-                  className="flex-1 flex items-center justify-center space-x-2 border border-danger/30 text-danger hover:bg-danger-bg py-3 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed outline-none cursor-pointer text-xs uppercase tracking-wider font-bold"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                  <span>{invoice.status === 'Escalated' ? 'Already Escalated' : 'Escalate to CFO'}</span>
-                </button>
+                <>
+                  <button 
+                    onClick={handleEscalate}
+                    disabled={invoice.status === 'Escalated' || invoice.status === 'Reviewed'}
+                    className="flex-1 flex items-center justify-center space-x-2 border border-danger/30 text-danger hover:bg-danger-bg py-3 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed outline-none cursor-pointer text-xs uppercase tracking-wider font-bold"
+                  >
+                    <ArrowUp className="w-4 h-4" />
+                    <span>{invoice.status === 'Escalated' ? 'Already Escalated' : 'Escalate to CFO'}</span>
+                  </button>
+                  <button 
+                    onClick={handleSignApprove}
+                    disabled={invoice.status === 'Reviewed' || (invoice.signatures || []).some(s => s.role === 'Auditor')}
+                    className="flex-1 flex items-center justify-center space-x-2 bg-neon/10 border border-neon text-neon hover:bg-neon hover:text-black py-3 rounded-lg transition-colors disabled:opacity-50 outline-none cursor-pointer text-xs uppercase tracking-wider font-bold"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>{(invoice.signatures || []).some(s => s.role === 'Auditor') ? 'Signed & Approved' : 'Sign & Approve'}</span>
+                  </button>
+                </>
               )}
               {currentUser?.role === 'CFO' && (
                 <>
                   <button 
                     onClick={() => {
-                      // Mock freeze action
                       alert(`Payment for invoice ${invoice.invoice_id} has been suspended/frozen in the ERP pipeline.`);
                       onClose();
                     }}
@@ -370,12 +487,12 @@ const CaseFileModal = ({ invoice, onClose, invoices, setInvoices, currentUser })
                     <span>Freeze Payment</span>
                   </button>
                   <button 
-                    onClick={handleReview}
-                    disabled={invoice.status === 'Reviewed'}
+                    onClick={handleSignApprove}
+                    disabled={invoice.status === 'Reviewed' || (invoice.signatures || []).some(s => s.role === 'CFO')}
                     className="flex-1 flex items-center justify-center space-x-2 bg-neon/10 border border-neon text-neon hover:bg-neon hover:text-black py-3 rounded-lg transition-colors disabled:opacity-50 outline-none cursor-pointer text-xs uppercase tracking-wider font-bold"
                   >
                     <Check className="w-4 h-4" />
-                    <span>Approve & Close</span>
+                    <span>{(invoice.signatures || []).some(s => s.role === 'CFO') ? 'Co-Signed & Approved' : 'Co-Sign & Approve'}</span>
                   </button>
                 </>
               )}

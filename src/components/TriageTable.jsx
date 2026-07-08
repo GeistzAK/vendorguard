@@ -27,7 +27,7 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
     invoices.forEach(inv => {
       if (inv.risk_category === 'Red') high++;
       if (inv.risk_category === 'Amber') warning++;
-      if (inv.status === 'Escalated') escalated++;
+      if (inv.status === 'Escalated' || (inv.status && inv.status.startsWith('Awaiting'))) escalated++;
       if (inv.status === 'Reviewed') reviewed++;
     });
 
@@ -45,7 +45,7 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
     switch (activeFilter) {
       case 'High': return inv.risk_category === 'Red';
       case 'Warning': return inv.risk_category === 'Amber';
-      case 'Escalated': return inv.status === 'Escalated';
+      case 'Escalated': return inv.status === 'Escalated' || (inv.status && inv.status.startsWith('Awaiting'));
       case 'Reviewed': return inv.status === 'Reviewed';
       case 'All':
       default: return true;
@@ -354,7 +354,13 @@ const TriageTable = ({ invoices = [], setInvoices, currentUser }) => {
                     <div className="flex items-center space-x-2">
                       <span>{inv.invoice_id}</span>
                       {currentUser?.role !== 'Clerk' && inv.status !== 'New' && (
-                        <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${inv.status === 'Escalated' ? 'bg-purple-500/25 text-purple-400 border border-purple-500/30' : 'bg-neon/10 text-neon border border-neon/30'}`}>
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                          inv.status === 'Escalated' 
+                            ? 'bg-purple-500/25 text-purple-400 border border-purple-500/30' 
+                            : inv.status && inv.status.startsWith('Awaiting')
+                            ? 'bg-amber-500/25 text-amber-500 border border-amber-500/30 animate-pulse'
+                            : 'bg-neon/10 text-neon border border-neon/30'
+                        }`}>
                           {inv.status}
                         </span>
                       )}
